@@ -1,0 +1,126 @@
+namespace Osysharp.AuditLog;
+
+// What the audit log reads, and how a change is said: one line per change the platform's change trail holds that the
+// reader may read — what kind of record, which one when it has a name, what happened to it, each field from what to
+// what, who did it and when.
+//
+// ⚑ THE TRAIL'S OWN READ RULE DECIDES THE ROWS. `EntityAuditRecord` is deny-by-default and opened by the app's
+//   `app.Audit.EntityAuditRecord.Read`; this kit reads it like any other entity and adds no access of its own. An app
+//   that opens the trail to admins for its settings alone gets a log of its settings alone.
+
+/// One change, as the log says it.
+public class AuditLogLine {
+  public Guid Id;
+  /// The record the change was made to.
+  public Guid Record;
+  public DateTime At;
+  /// The kind of record, as a person reads it — "Opening hours", from `OpeningHours`.
+  public string Kind = "";
+  /// The record by its name — "Main branch" — as the trail last named it, else "". A change that did not touch the name
+  /// (a resize, a removal) is still named, from the record's other changes.
+  public string Name = "";
+  /// `Added` · `Changed` · `Removed`.
+  public string Happened = "";
+  /// Each field from what to what — "Closes at: 17:00 → 18:00". A reference says only that it moved.
+  public List<string> Fields = [];
+  /// Who made the change, as they were named then — "" when the app made it itself (a workflow, its starting data).
+  public string By = "";
+
+  /// The most changes the log reads at once — a page, not an export.
+  public static int Most() { return 200; }
+
+  /// The instant a period starts.
+  public static DateTime PeriodStart(AuditLogPeriod p, DateTime now) {
+    if (p == AuditLogPeriod.Week) { return now.AddDays(-7); }
+    if (p == AuditLogPeriod.Month) { return now.AddDays(-30); }
+    if (p == AuditLogPeriod.Quarter) { return now.AddDays(-90); }
+    return now.AddDays(-365);
+  }
+
+  /// The changes since `since`, newest first, at most `Most()` — every one the reader may read, and no other.
+  [Authorize(ReadsAuditLog)]
+  public static List<AuditLogLine> Changes(DateTime since) {
+    List<AuditLogLine> lines = [];
+    foreach (var e in EntityAuditRecord.Where(x => x.Timestamp >= since)
+                                       .OrderByDescending(x => x.Timestamp).Take(Most()).ToList()) {
+      lines.Add(OfChange(e));
+    }
+    // A line whose change did not carry the record's name takes it from the record's newest change that did — on the
+    // page already, or, for a record named before the period, from the trail in ONE read.
+    var unnamed = lines.Where(l => l.Name == "").Select(l => l.Record).Distinct().ToList();
+    if (unnamed.Count > 0) {
+      var named = lines.Where(l => l.Name != "").ToList();
+      var missing = unnamed.Where(id => !named.Any(l => l.Record == id)).ToList();
+      if (missing.Count > 0) {
+        foreach (var e in EntityAuditRecord.Where(x => missing.Contains(x.EntityId) && x.Timestamp < since)
+                                           .OrderByDescending(x => x.Timestamp).Take(Most()).ToList()) {
+          named.Add(OfChange(e));
+        }
+      }
+      foreach (var l in lines.Where(l => l.Name == "").ToList()) {
+        var source = named.FirstOrDefault(n => n.Record == l.Record && n.Name != "");
+        if (source != null) { l.Name = source.Name; }
+      }
+    }
+    return lines;
+  }
+
+  /// One record of the trail as a line of the log.
+  public static AuditLogLine OfChange(EntityAuditRecord e) {
+    var deltas = JsonSerializer.Deserialize<Dictionary<string, AuditLogDelta>>(e.Changes ?? "{}");
+    var name = "";
+    foreach (var key in new List<string> { "Name", "Title", "DisplayName", "Label", "Code", "Email" }) {
+      if (name == "" && deltas.ContainsKey(key)) {
+        var d = deltas[key];
+        var shown = e.Action == "Delete" ? ValueShown(d.Old) : ValueShown(d.New);
+        if (shown != "—" && shown != "‹redacted›") { name = shown; }
+      }
+    }
+    List<string> fields = [];
+    if (e.Action == "Update") {
+      foreach (var field in deltas.Keys) {
+        if (field == "ModifiedAt" || field == "ModifiedBy" || field == "CreatedAt" || field == "CreatedBy") { continue; }
+        var d = deltas[field];
+        var before = ValueShown(d.Old);
+        var after = ValueShown(d.New);
+        // A reference moves from one row's id to another's — the field's name says what moved; the ids say nothing.
+        if (IsId(before) || IsId(after)) { fields.Add(Words(field) + " changed"); }
+        else { fields.Add(Words(field) + ": " + before + " → " + after); }
+      }
+    }
+    return new AuditLogLine {
+      Id = e.Id, Record = e.EntityId, At = e.Timestamp ?? DateTime.UtcNow, Kind = Words(BareType(e.EntityType)), Name = name,
+      Happened = e.Action == "Create" ? "Added" : e.Action == "Delete" ? "Removed" : "Changed",
+      Fields = fields, By = e.UserId == Guid.Empty ? "" : (e.UserName ?? ""),
+    };
+  }
+
+  /// A value from the trail as a person reads it: the text without its quotes, "—" for none, cut at 80 characters.
+  private static string ValueShown(Json? value) {
+    if (value == null) { return "—"; }
+    var text = value.ToString().Trim();
+    if (text == "null" || text == "") { return "—"; }
+    if (text.StartsWith("\"") && text.EndsWith("\"") && text.Length >= 2) { text = text.Substring(1, text.Length - 2); }
+    if (text == "") { return "—"; }
+    return text.Length > 80 ? text.Substring(0, 79) + "…" : text;
+  }
+
+  private static bool IsId(string text) {
+    return Regex.IsMatch(text, "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+  }
+
+  /// "ClosesAt" → "Closes at".
+  private static string Words(string name) {
+    if (name == "") { return name; }
+    var words = Regex.Replace(name, "([a-z0-9])([A-Z])", "$1 $2");
+    return words.Substring(0, 1) + words.Substring(1).ToLower();
+  }
+
+  /// A type as the trail names it, without its package — "Osysharp.WorkQueues.Queue" → "Queue".
+  private static string BareType(string type) {
+    return type.Contains(".") ? type.Substring(type.LastIndexOf(".") + 1) : type;
+  }
+
+  /// Who made a change, as the log names them — the app itself when nobody did.
+  public static string Who(string by) { return by != "" ? by : "The app itself"; }
+}

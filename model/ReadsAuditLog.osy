@@ -1,0 +1,8 @@
+namespace Osysharp.AuditLog;
+
+/// Who may open the audit log: anybody signed in, until the app says otherwise (`policy ReadsAuditLog => IsAdmin;`).
+/// WHICH CHANGES they see is never this policy's to say — it is the app's own `app.Audit` read rule, applied to every
+/// row, so somebody it closes the trail to opens an empty log.
+/// ⚑ NOT `EntityAuditRecord.Any()`: a policy's reads are the rule's, not the reader's, so that answered true for
+///   everybody. The settings link asks it as the reader instead (`AuditLogSettingsSections`).
+virtual policy ReadsAuditLog => IsAuthenticated;

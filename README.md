@@ -10,7 +10,7 @@ With one more line, the stewards find "Audit log" among the garden's settings: "
 
 ```osy
 app Garden {
-  use Osysharp.AuditLog@0;                         // the whole of mounting it
+  use Osysharp.AuditLog@1;                         // the whole of mounting it
 }
 
 app.Audit = new AuditConfig {                      // who reads the trail: said once, where it always is
@@ -22,7 +22,7 @@ app.Audit = new AuditConfig {                      // who reads the trail: said 
 
 | | |
 |---|---|
-| **One line** | `use Osysharp.AuditLog@0;` puts the page at `/settings/audit` and its link among the app's settings (`ISettingsProvider`) |
+| **One line** | `use Osysharp.AuditLog@1;` puts the page at `/settings/audit` and its link among the app's settings (`ISettingsProvider`) |
 | **The trail's own rule** | the rows are the ones the app's `app.Audit` read rule gives the reader, and no others. An app that opens the trail to admins for its settings alone gets a log of its settings alone |
 | **Offered honestly** | the settings link is shown to whoever that rule lets read at least one change, asked as the reader |
 | **The values** | each field from what to what; a reference says only that it moved; a value the app redacts reads `‹redacted›` |
@@ -33,7 +33,7 @@ app.Audit = new AuditConfig {                      // who reads the trail: said 
 
 - `policy ReadsAuditLog => IsAdmin;` — who may open the page at all (anybody signed in by default). The rows are still
   the trail's to give.
-- A component `AuditLogSettings` of its own takes the page over by name. `AuditLogLines(since)` and `AuditLogList(…)`
+- A component `AuditLogSettings` of its own takes the page over by name. `AuditLogLine.Changes(since)` and `AuditLogList(…)`
   are there to build it from.
 
 ## Its tests
@@ -56,7 +56,7 @@ void a_steward_reads_each_change_with_its_values_who_and_when() {
   runas (Ada) {
     var plot = AddPlot("North bed", 10);
     Resize(plot, 14);
-    var lines = AuditLogLines(Yesterday());
+    var lines = AuditLogLine.Changes(Yesterday());
     var changed = lines.Single(l => l.Kind == "Plot" && l.Happened == "Changed");
     Assert.Equal("North bed", changed.Name);
     Assert.Contains("Square metres: 10 → 14", changed.Fields);
@@ -95,7 +95,7 @@ void somebody_the_trail_is_closed_to_is_neither_shown_the_log_nor_given_a_line()
   runas (Gus) {
     Assert.False(new AuditLogSettingsSections().Sections()[0].Shown);
     // The page is anybody's to open; the rows are the trail's to give, and it gives a gardener none.
-    Assert.Equal(0, AuditLogLines(Yesterday()).Count);
+    Assert.Equal(0, AuditLogLine.Changes(Yesterday()).Count);
   }
   runas (Ada) { Assert.True(new AuditLogSettingsSections().Sections()[0].Shown); }
 }

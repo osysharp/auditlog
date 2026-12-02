@@ -1,0 +1,9 @@
+namespace Osysharp.AuditLog;
+
+/// How far back the log looks.
+public enum AuditLogPeriod {
+  [Label("Last 7 days")] Week,
+  [Label("Last 30 days")] Month,
+  [Label("Last 90 days")] Quarter,
+  [Label("Last year")] Year,
+}

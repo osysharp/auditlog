@@ -1,0 +1,87 @@
+# restructure.plan — Osysharp.AuditLog
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins".
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 16 declarations: 9 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 7 stay.
+# names: 9 renamed, 0 need a name, 0 keep theirs.
+
+## docs — 3 pages read, 18 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/config/audit.md
+../../Docs/reference/ui/audit-log-kit.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/audit-log-kit.md:35
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/audit-log-kit.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/audit-log-kit.md:39
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/ui/audit-log-kit.md:13: AuditLogLines
+
+## homes — name, kind, home, as; why; how many references name it
+AuditLogBareType          function  -> AuditLogLine        static              # pinned · 1 reference in 1 file
+AuditLogBy                function  -> AuditLogLine        static              # pinned · 3 references in 1 file
+AuditLogIsId              function  -> AuditLogLine        static              # pinned · 2 references in 1 file
+AuditLogLineOf            function  -> AuditLogLine        static              # pinned · 2 references in 1 file
+AuditLogLines             function  -> AuditLogLine        static              # pinned · 5 references in 2 files
+AuditLogSince             function  -> AuditLogLine        static              # pinned · 2 references in 1 file
+AuditLogTake              function  -> AuditLogLine        static              # pinned · 4 references in 2 files
+AuditLogValue             function  -> AuditLogLine        static              # pinned · 4 references in 1 file
+AuditLogWords             function  -> AuditLogLine        static              # pinned · 3 references in 1 file
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+ReadsAuditLog             policy    -> model/ReadsAuditLog.osy # from model/AuditLog.osy
+AuditLogSettingsSections  class     -> model/AuditLogSettingsSections.osy # from model/AuditLog.osy
+AuditLogPeriod            enum      -> model/AuditLogPeriod.osy # from model/AuditLog.osy
+AuditLogLine              class     -> model/AuditLogLine.osy  # from model/AuditLog.osy
+AuditLogDelta             class     -> model/AuditLogDelta.osy # from model/AuditLog.osy
+AuditLogSettings          component -> model/AuditLogSettings.osy # from model/AuditLogPage.osy
+AuditLogList              component -> model/AuditLogList.osy  # from model/AuditLogPage.osy
+
+## stays
+AuditLogDelta             class     # kept a type of its own: your `keep` line
+AuditLogLine              class     # a class the plan gives members stays its own type
+AuditLogList              component # a type of its own
+AuditLogPeriod            enum      # an enum keeps its name and place (it may type a stored field)
+AuditLogSettings          component # a type of its own
+AuditLogSettingsSections  class     # a class with behaviour stays its own type
+ReadsAuditLog             policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may
+AuditLogBareType
+AuditLogIsId
+AuditLogLineOf
+AuditLogValue
+AuditLogWords
+
+## pins
+pin AuditLogBareType -> AuditLogLine
+pin AuditLogBy -> AuditLogLine
+pin AuditLogIsId -> AuditLogLine
+pin AuditLogLineOf -> AuditLogLine
+pin AuditLogLines -> AuditLogLine
+pin AuditLogSince -> AuditLogLine
+pin AuditLogTake -> AuditLogLine
+pin AuditLogValue -> AuditLogLine
+pin AuditLogWords -> AuditLogLine
+keep AuditLogDelta
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AuditLogBareType          AuditLogLine.BareType          AuditLogLine.BareType
+AuditLogBy                AuditLogLine.AuditLogBy        AuditLogLine.Who               # needs a name: a lone preposition (`By`); yours
+AuditLogIsId              AuditLogLine.IsId              AuditLogLine.IsId
+AuditLogLineOf            AuditLogLine.AuditLogLineOf    AuditLogLine.OfChange          # needs a name: a lone preposition (`Of`); yours
+AuditLogLines             AuditLogLine.AuditLogLines     AuditLogLine.Changes           # needs a name: empty; yours
+AuditLogSince             AuditLogLine.AuditLogSince     AuditLogLine.PeriodStart       # needs a name: a lone preposition (`Since`); yours
+AuditLogTake              AuditLogLine.AuditLogTake      AuditLogLine.Most              # needs a name: one word (candidate `Take`); yours
+AuditLogValue             AuditLogLine.AuditLogValue     AuditLogLine.ValueShown        # needs a name: one word (candidate `Value`); yours
+AuditLogWords             AuditLogLine.AuditLogWords     AuditLogLine.Words             # needs a name: one word (candidate `Words`); yours

@@ -12,7 +12,7 @@ void a_steward_reads_each_change_with_its_values_who_and_when() {
   runas (Ada) {
     var plot = AddPlot("North bed", 10);
     Resize(plot, 14);
-    var lines = AuditLogLines(Yesterday());
+    var lines = AuditLogLine.Changes(Yesterday());
     var changed = lines.Single(l => l.Kind == "Plot" && l.Happened == "Changed");
     Assert.Equal("North bed", changed.Name);
     Assert.Contains("Square metres: 10 → 14", changed.Fields);
@@ -30,7 +30,7 @@ void somebody_the_trail_is_closed_to_is_neither_shown_the_log_nor_given_a_line()
   runas (Gus) {
     Assert.False(new AuditLogSettingsSections().Sections()[0].Shown);
     // The page is anybody's to open; the rows are the trail's to give, and it gives a gardener none.
-    Assert.Equal(0, AuditLogLines(Yesterday()).Count);
+    Assert.Equal(0, AuditLogLine.Changes(Yesterday()).Count);
   }
   runas (Ada) { Assert.True(new AuditLogSettingsSections().Sections()[0].Shown); }
 }
@@ -40,7 +40,7 @@ void a_value_the_app_redacts_never_appears_and_the_change_still_does() {
   runas (Ada) {
     var plot = AddPlot("Herb corner", 4);
     SetShedCode(plot, "4711");
-    var line = AuditLogLines(Yesterday()).Single(l => l.Kind == "Plot" && l.Happened == "Changed");
+    var line = AuditLogLine.Changes(Yesterday()).Single(l => l.Kind == "Plot" && l.Happened == "Changed");
     Assert.Equal(1, line.Fields.Count);
     Assert.StartsWith("Shed code: ", line.Fields[0]);
     Assert.DoesNotContain("4711", line.Fields[0]);
@@ -52,7 +52,7 @@ void a_removed_record_is_still_named() {
   runas (Ada) {
     var plot = AddPlot("Old greenhouse", 20);
     RemovePlot(plot);
-    var removed = AuditLogLines(Yesterday()).Single(l => l.Kind == "Plot" && l.Happened == "Removed");
+    var removed = AuditLogLine.Changes(Yesterday()).Single(l => l.Kind == "Plot" && l.Happened == "Removed");
     Assert.Equal("Plot", removed.Kind);
     Assert.Equal("Old greenhouse", removed.Name);
   }

@@ -1,0 +1,11 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.AuditLog.AuditLogBareType -> Osysharp.AuditLog.AuditLogLine.BareType
+Osysharp.AuditLog.AuditLogBy -> Osysharp.AuditLog.AuditLogLine.Who
+Osysharp.AuditLog.AuditLogIsId -> Osysharp.AuditLog.AuditLogLine.IsId
+Osysharp.AuditLog.AuditLogLineOf -> Osysharp.AuditLog.AuditLogLine.OfChange
+Osysharp.AuditLog.AuditLogLines -> Osysharp.AuditLog.AuditLogLine.Changes
+Osysharp.AuditLog.AuditLogSince -> Osysharp.AuditLog.AuditLogLine.PeriodStart
+Osysharp.AuditLog.AuditLogTake -> Osysharp.AuditLog.AuditLogLine.Most
+Osysharp.AuditLog.AuditLogValue -> Osysharp.AuditLog.AuditLogLine.ValueShown
+Osysharp.AuditLog.AuditLogWords -> Osysharp.AuditLog.AuditLogLine.Words

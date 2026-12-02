@@ -1,0 +1,16 @@
+namespace Osysharp.AuditLog;
+
+using Osysharp.Ui;
+
+/// The log's section in the app's settings — announced to whoever may read it.
+public class AuditLogSettingsSections : ISettingsProvider {
+  public SettingsLink[] Sections() {
+    return [
+      // Shown to whoever the app's audit read rule lets read at least one change — asked as the reader, so nobody is
+      // offered a log that is empty because it is closed to them.
+      new SettingsLink { Label = "Audit log", To = "/settings/audit", Icon = Icons.History, Order = 90,
+                         Shown = ReadsAuditLog && EntityAuditRecord.Any(),
+                         Hint = "Every change, from what to what, who made it and when." },
+    ];
+  }
+}

@@ -1,0 +1,7 @@
+namespace Osysharp.AuditLog;
+
+/// A field's old and new value, as the trail keeps them.
+public class AuditLogDelta {
+  [ExternalName("old")] public Json? Old;
+  [ExternalName("new")] public Json? New;
+}
